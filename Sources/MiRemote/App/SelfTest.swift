@@ -224,6 +224,20 @@ enum SelfTest {
                    "AudioBridge SourceNode 保持 16k 单声道")
         }
 
+        // 11b. 已安装 SayAll 兼容麦克风时优先使用；BlackHole 保持可回退，显式配置优先。
+        do {
+            expect(VoiceAudioDevice.preferredName(availableOutputNames: [
+                "BlackHole 2ch", "MiRemoteV 2ch",
+            ]) == "MiRemoteV 2ch", "语音设备优先 MiRemoteV 2ch")
+            expect(VoiceAudioDevice.preferredName(availableOutputNames: [
+                "BlackHole 2ch",
+            ]) == "BlackHole 2ch", "语音设备回退 BlackHole 2ch")
+            expect(VoiceAudioDevice.resolvedName(
+                configured: "Loopback Audio",
+                availableOutputNames: ["MiRemoteV 2ch"]
+            ) == "Loopback Audio", "语音设备保留用户显式配置")
+        }
+
         // 12. voiceProfiles 兼容语义：旧配置缺 ime 字段=豆包；显式 null=独立 App。
         do {
             let decoder = JSONDecoder()
@@ -683,7 +697,7 @@ enum SelfTest {
                    "EnvCheck 输入监控可调用+设置面板URL", stateTag(im.state))
             let bh = EnvironmentCheck.blackHole()
             expect(bh.guideURL?.host == "existential.audio",
-                   "EnvCheck BlackHole 可调用+官方下载URL", stateTag(bh.state))
+                   "EnvCheck 回环声卡可调用+备用下载URL", stateTag(bh.state))
             let rc = EnvironmentCheck.remoteConnected()
             expect((rc.state == .granted || rc.state == .denied)
                    && rc.guideURL?.scheme == "x-apple.systempreferences",

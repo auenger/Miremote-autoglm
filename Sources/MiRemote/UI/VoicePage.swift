@@ -33,13 +33,13 @@ struct VoicePage: View {
         }
     }
 
-    private var blackHoleInstalled: Bool {
+    private var voiceDeviceAvailable: Bool {
         EnvironmentCheck.blackHole().state == .granted
     }
 
-    /// 语音会话期间使用的虚拟声卡名（config.settings.voiceOutputDevice，缺省 BlackHole 2ch）。
+    /// 语音会话期间使用的虚拟声卡名。
     private var voiceDeviceName: String {
-        model.config.settings.voiceOutputDevice ?? "BlackHole 2ch"
+        VoiceAudioDevice.resolvedName(configured: model.config.settings.voiceOutputDevice)
     }
 
     var body: some View {
@@ -48,8 +48,8 @@ struct VoicePage: View {
                 PageHeader(title: "语音",
                            subtitle: "选择音频来源，并为不同 App 自动发送各自的语音输入快捷键。")
 
-                if model.voiceMode == .remoteMic && !blackHoleInstalled {
-                    Label("BlackHole 未安装，遥控器麦克风模式不可用", systemImage: "exclamationmark.triangle.fill")
+                if model.voiceMode == .remoteMic && !voiceDeviceAvailable {
+                    Label("未找到兼容麦克风，遥控器麦克风模式不可用", systemImage: "exclamationmark.triangle.fill")
                         .font(.caption)
                         .foregroundStyle(.orange)
                 }
@@ -158,11 +158,11 @@ struct VoicePage: View {
                 doubaoGuideGroup
 
                 SettingsGroup(title: "语音虚拟声卡") {
-                    SettingsRow(icon: blackHoleInstalled ? "checkmark.circle.fill" : "xmark.circle.fill",
-                                iconColor: blackHoleInstalled ? .green : .red,
-                                title: blackHoleInstalled ? "已就绪 · 运行正常" : "未安装/不可用",
+                    SettingsRow(icon: voiceDeviceAvailable ? "checkmark.circle.fill" : "xmark.circle.fill",
+                                iconColor: voiceDeviceAvailable ? .green : .red,
+                                title: voiceDeviceAvailable ? "已就绪 · 运行正常" : "未安装/不可用",
                                 subtitle: "\(voiceDeviceName) · 语音会话期间用作系统默认麦克风") {
-                        Button(blackHoleInstalled ? "重新检测" : "去下载") {
+                        Button(voiceDeviceAvailable ? "重新检测" : "去下载") {
                             if let url = EnvironmentCheck.blackHole().guideURL {
                                 NSWorkspace.shared.open(url)
                             }
@@ -220,9 +220,9 @@ struct VoicePage: View {
 
     private var linkSelfCheckGroup: some View {
         SettingsGroup(title: "链路自检") {
-            checkRow(light: blackHoleInstalled ? .ok : .bad,
+            checkRow(light: voiceDeviceAvailable ? .ok : .bad,
                      title: "语音虚拟声卡可用",
-                     fix: "不可用：在下方「语音虚拟声卡」点“去下载”安装 BlackHole 2ch，或在 config.json 的 settings.voiceOutputDevice 换成已有回环声卡（如 iFlyrecAudioDevice），装完重启音频服务。")
+                     fix: "不可用：安装 MiRemoteV 2ch 或 BlackHole 2ch，也可在 config.json 的 settings.voiceOutputDevice 指定已有回环声卡，装完后重启音频服务。")
             RowDivider()
             checkRow(light: remoteSeen ? .ok : .bad,
                      title: "遥控器已连接",
@@ -306,8 +306,8 @@ struct VoicePage: View {
             SettingsGroup(title: "豆包麦克风设置（遥控器麦克风模式必做一次）") {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("1. 打开「豆包」App → 点右下角头像进入设置，找到「语音 / 麦克风」。")
-                    Text("2. 首选：列表里若出现你的虚拟声卡（如 BlackHole 2ch）→ 直接选它。")
-                    Text("3. 注意：「自动检测」实测不跟随系统默认麦克风切换（会一直用内置麦）——若列表里只有自动检测/内置麦，需装 BlackHole 2ch（brew install --cask blackhole-2ch）后列表才会出现可选虚拟声卡。")
+                    Text("2. 在麦克风列表中选择 **\(voiceDeviceName)**；本机优先使用豆包可识别的 MiRemoteV 2ch。")
+                    Text("3. 注意：「自动检测」实测不跟随系统默认麦克风切换。列表里没有兼容设备时，可安装 MiRemoteV 2ch 或 BlackHole 2ch。")
                     Text("4. 或改用跟随系统默认麦克风的独立语音 App（如 AutoGLM，按住 Fn 说话），MiRemote 会自动切换默认麦克风，无需手动选设备。")
                     Text("5. 回到这里按住遥控器语音键说话——上方自检第 3 项变绿即成功。")
                     doubaoMicIllustration

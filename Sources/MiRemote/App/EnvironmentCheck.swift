@@ -62,15 +62,16 @@ enum EnvironmentCheck {
         IOHIDRequestAccess(kIOHIDRequestTypeListenEvent)
     }
 
-    // MARK: - BlackHole 虚拟声卡
+    // MARK: - 语音回环声卡
 
     static let blackHoleDriverPath = "/Library/Audio/Plug-Ins/HAL/BlackHole2ch.driver"
+    static let miRemoteVDriverPath = "/Library/Audio/Plug-Ins/HAL/MiRemoteV2ch.driver"
 
     /// 检测语音虚拟声卡是否可用（语音模式 A 依赖）。
     ///
     /// 优先按 config.json 的 `settings.voiceOutputDevice` 检测（支持 iFlyrecAudioDevice /
-    /// OrayVirtualAudioDevice 等任意带输入流的回环虚拟声卡）；未配置时回退检测
-    /// 系统默认的 BlackHole 2ch 驱动路径。
+    /// OrayVirtualAudioDevice 等任意带输入流的回环虚拟声卡）；未配置时优先检测
+    /// MiRemoteV 2ch，再兼容 BlackHole 2ch。
     ///
     /// v1 不内嵌 BlackHole 安装包（避免 GPLv3 随包分发的打包合规复杂度），
     /// 只做检测 + 提供官方下载页 URL 由用户自行安装。
@@ -83,8 +84,9 @@ enum EnvironmentCheck {
             let found = DefaultInput.findInputDevice(named: configured) != nil
             return EnvCheckResult(state: found ? .granted : .denied, guideURL: guide)
         }
-        let installed = FileManager.default.fileExists(atPath: blackHoleDriverPath)
-        return EnvCheckResult(state: installed ? .granted : .denied, guideURL: guide)
+        let preferred = VoiceAudioDevice.preferredName()
+        let available = DefaultInput.findInputDevice(named: preferred) != nil
+        return EnvCheckResult(state: available ? .granted : .denied, guideURL: guide)
     }
 
     // MARK: - 遥控器连接

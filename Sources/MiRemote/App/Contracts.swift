@@ -244,7 +244,7 @@ struct MappingConfig: Codable {
         var remoteVendorID: Int? = nil
         /// 遥控器 USB Product ID（nil = 0x32B8 小米蓝牙遥控器 2 Pro）。
         var remoteProductID: Int? = nil
-        /// 语音输出虚拟声卡名（前缀匹配；nil = "BlackHole 2ch"）。
+        /// 语音输出虚拟声卡名（前缀匹配；nil = 优先 MiRemoteV 2ch，其次 BlackHole 2ch）。
         /// 同时用于语音会话期间的默认麦克风切换目标。
         var voiceOutputDevice: String? = nil
         /// 追加的终端类 App bundle id（focus_input 一级兜底白名单，与内置列表合并）。

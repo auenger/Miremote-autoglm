@@ -10,3 +10,6 @@ dist/
 .omc/
 .claude/worktrees/
 .DS_Store
+
+# local reference projects
+references/remote-mic-app/

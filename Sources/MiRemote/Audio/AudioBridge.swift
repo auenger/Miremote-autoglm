@@ -3,8 +3,31 @@ import AVFoundation
 import CoreAudio
 import AudioToolbox
 
+/// MiRemote 支持的回环声卡选择策略。
+/// 优先复用 SayAll 安装的豆包兼容设备；未安装时继续兼容标准 BlackHole。
+enum VoiceAudioDevice {
+    static let miRemoteV2ch = "MiRemoteV 2ch"
+    static let blackHole2ch = "BlackHole 2ch"
+    static let supportedDefaults = [miRemoteV2ch, blackHole2ch]
+
+    static func preferredName(availableOutputNames: [String] = AudioBridge.listOutputDevices()) -> String {
+        supportedDefaults.first { candidate in
+            availableOutputNames.contains { $0.hasPrefix(candidate) }
+        } ?? miRemoteV2ch
+    }
+
+    static func resolvedName(configured: String?, availableOutputNames: [String]? = nil) -> String {
+        guard let configured, !configured.isEmpty else {
+            return preferredName(
+                availableOutputNames: availableOutputNames ?? AudioBridge.listOutputDevices()
+            )
+        }
+        return configured
+    }
+}
+
 // 音频输出桥：把 ATVV 解码出的 16kHz Int16 单声道 PCM 实时播放到指定输出设备
-// （典型用法：播到 "BlackHole 2ch"，由豆包输入法把它当麦克风识别成文字）。
+// （典型用法：播到 "MiRemoteV 2ch"，由豆包输入法把它当麦克风识别成文字）。
 
 // MARK: - CoreAudio 设备工具
 
@@ -177,7 +200,7 @@ final class AudioBridge: PCMSink, @unchecked Sendable {
     /// 每次状态迁移自增；停机的后台排空完成后据此判断期间是否又来了新的 start（来了则取消停机）。
     private var generation = 0
 
-    /// - Parameter deviceName: 目标输出设备名前缀（如 "BlackHole 2ch"）；nil = 系统默认输出。
+    /// - Parameter deviceName: 目标输出设备名前缀（如 "MiRemoteV 2ch"）；nil = 系统默认输出。
     init(deviceName: String?) {
         self.deviceName = deviceName
         // 几秒容量（按 16k 源速率算，实际以 float 存，容量给足）：4 秒
@@ -185,7 +208,7 @@ final class AudioBridge: PCMSink, @unchecked Sendable {
     }
 
     /// SourceNode 的输出总是使用 PCM 原始采样率。主混音器会在其输出侧转换到
-    /// BlackHole 的设备采样率；不能把这里直接设成 48k，否则 render 回调会以
+    /// 虚拟设备的采样率；不能把这里直接设成 48k，否则 render 回调会以
     /// 48k 消耗仅以 16k 到达的环形缓冲，形成大量欠载静音和碎裂音频。
     static func sourceFormat(sampleRate: Double) -> AVAudioFormat? {
         AVAudioFormat(commonFormat: .pcmFormatFloat32,
@@ -294,7 +317,7 @@ final class AudioBridge: PCMSink, @unchecked Sendable {
         engine.attach(node)
 
         // format 参数定义的是“源节点输出格式”，必须保持 16k；主混音器再把它转换成
-        // 已绑定输出设备（通常 BlackHole 48k）的格式。
+        // 已绑定输出设备（通常是 48kHz 回环声卡）的格式。
         engine.connect(node, to: engine.mainMixerNode, format: srcFormat)
 
         // S9：引擎启动失败时回滚已 attach 的节点，避免残留半初始化状态污染下次 start。

@@ -321,7 +321,7 @@ final class VoiceBridgeApp: ATVVBridgeDelegate {
     /// GUI 注入：在一次语音会话开始时，按最近的前台 App 解析快捷键。
     var resolveTriggerConfig: (() -> VoiceTriggerConfig)?
 
-    /// 语音会话期间默认麦克风的切换目标（前缀匹配；默认 BlackHole，配置可换）。
+    /// 语音会话期间默认麦克风的切换目标（前缀匹配；配置可换）。
     private let micDeviceName: String
 
     init(outputName: String?, wavPath: String?, gainDB: Double, verbose: Bool,
@@ -424,7 +424,7 @@ final class VoiceBridgeApp: ATVVBridgeDelegate {
                 sink.streamStopped()
                 return
             }
-            // 延迟还原麦克风：给识别收尾留 1.2s，期间听到的是 BlackHole 静音而非环境音
+            // 延迟还原麦克风：给识别收尾留 1.2s，期间保持回环声卡静音而非环境音
             let work = DispatchWorkItem {
                 DefaultInput.restore()
                 log("默认麦克风已还原")
@@ -436,7 +436,7 @@ final class VoiceBridgeApp: ATVVBridgeDelegate {
     }
 
     /// 服务停止兜底：语音会话仍在进行时按锁存状态强制收尾
-    ///（松开触发键、还原默认麦克风），防止 stop 后修饰键粘住/麦克风停在 BlackHole。
+    ///（松开触发键、还原默认麦克风），防止 stop 后修饰键粘住/麦克风停在回环声卡。
     func forceEndSessionIfActive() {
         let hadPendingMicRestore = restoreWork != nil
         restoreWork?.cancel()
@@ -661,7 +661,7 @@ final class IOHIDOnlyFilter: HIDEngineDelegate {
 final class AppServices {
 
     struct Options {
-        var outputName: String? = "BlackHole 2ch"
+        var outputName: String? = VoiceAudioDevice.preferredName()
         /// CLI --output 显式给过（显式值优先于 config settings.voiceOutputDevice）。
         var outputExplicit = false
         /// CLI --trigger-key/--trigger-mode/--ime 的覆盖记录（nil=未给 → 用配置或内置默认）。
@@ -722,6 +722,10 @@ final class AppServices {
         if !options.outputExplicit, let dev = settings.voiceOutputDevice {
             options.outputName = dev
         }
+        let voiceDeviceName = VoiceAudioDevice.resolvedName(
+            configured: options.outputName
+        )
+        options.outputName = voiceDeviceName
         VoiceTrigger.config = Self.startupVoiceTriggerConfig(
             globalRule: preloaded?.voiceProfiles?["global"],
             cliKey: options.cliTriggerKey,
@@ -734,7 +738,7 @@ final class AppServices {
                                   verbose: options.verbose,
                                   switchInput: options.switchInput,
                                   doubao: options.doubao,
-                                  micDeviceName: settings.voiceOutputDevice ?? "BlackHole",
+                                  micDeviceName: voiceDeviceName,
                                   extraSink: options.levelSink)
         bridge = ATVVBridge(delegate: voiceApp)
         health.log = { log("健康 \($0)") }

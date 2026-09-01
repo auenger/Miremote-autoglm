@@ -109,7 +109,7 @@ struct HealthCheckSheet: View {
             Item(id: "ax", name: "辅助功能权限"),
             Item(id: "im", name: "输入监控权限"),
             Item(id: "remote", name: "遥控器连接"),
-            Item(id: "blackhole", name: "BlackHole 虚拟声卡"),
+            Item(id: "blackhole", name: "兼容麦克风"),
             Item(id: "tap", name: "事件注入通道"),
             Item(id: "config", name: "配置文件"),
         ]

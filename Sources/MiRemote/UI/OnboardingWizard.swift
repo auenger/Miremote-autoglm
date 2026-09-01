@@ -67,7 +67,7 @@ struct OnboardingWizard: View {
     // 配对步示意图脉动（高亮 主页+返回 两键）
     @State private var pulseTimer: Timer?
     @State private var pairingPulse = true
-    // BlackHole 安装后重启音频服务
+    // 回环声卡安装后重启音频服务
     @State private var coreAudioBusy = false
     @State private var coreAudioMsg: String?
 
@@ -180,13 +180,13 @@ struct OnboardingWizard: View {
         }
     }
 
-    // 第 2 步 · BlackHole
+    // 第 2 步 · 兼容麦克风
     private var blackHoleStep: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("第 2 步 · BlackHole 虚拟声卡").font(.title3.bold())
+            Text("第 2 步 · 兼容麦克风").font(.title3.bold())
             Text("语音输入（遥控器麦克风模式）需要它把音频接进豆包输入法。不用语音可跳过。")
                 .font(.caption).foregroundStyle(.secondary)
-            PermissionCheckRow(icon: "waveform", title: "BlackHole 2ch",
+            PermissionCheckRow(icon: "waveform", title: VoiceAudioDevice.preferredName(),
                                explain: "/Library/Audio/Plug-Ins/HAL/",
                                state: blackhole,
                                actionTitle: "下载安装包") {
@@ -251,7 +251,7 @@ struct OnboardingWizard: View {
                 Text("完成后试试按遥控器上任意一个键——映射页的示意图会实时亮起。")
                     .font(.caption).foregroundStyle(.secondary)
                 if model.voiceMode == .remoteMic {
-                    Text("使用遥控器麦克风模式前，记得在豆包输入法设置里把麦克风选为 BlackHole 2ch。")
+                    Text("使用遥控器麦克风模式前，记得在豆包输入法设置里选择 \(VoiceAudioDevice.preferredName())。")
                         .font(.caption).foregroundStyle(.orange)
                 }
             } else {

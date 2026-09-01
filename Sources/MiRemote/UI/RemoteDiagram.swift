@@ -4,23 +4,23 @@ import SwiftUI
 
 enum RemoteDiagramGeometry {
     static let canvas = CGSize(width: 180, height: 480)
-    static let ringCenter = CGPoint(x: 90, y: 168)
-    static let ringOuter: CGFloat = 71
-    static let ringInner: CGFloat = 33
+    static let ringCenter = CGPoint(x: 90, y: 130)
+    static let ringOuter: CGFloat = 48
+    static let ringInner: CGFloat = 24
 
     /// 独立圆键：(圆心, 半径)
     static let circles: [RemoteKey: (center: CGPoint, r: CGFloat)] = [
-        .power: (CGPoint(x: 57, y: 46), 17),
-        .voice: (CGPoint(x: 123, y: 46), 17),
-        .back:  (CGPoint(x: 57, y: 271), 19),
-        .home:  (CGPoint(x: 57, y: 317), 19),
-        .menu:  (CGPoint(x: 57, y: 363), 19),
-        .tv:    (CGPoint(x: 123, y: 363), 19),
+        .power: (CGPoint(x: 66, y: 43), 13),
+        .voice: (CGPoint(x: 114, y: 43), 13),
+        .back:  (CGPoint(x: 68, y: 211), 16),
+        .home:  (CGPoint(x: 68, y: 253), 16),
+        .menu:  (CGPoint(x: 68, y: 295), 16),
+        .tv:    (CGPoint(x: 112, y: 295), 16),
     ]
 
-    /// 音量胶囊：x 101…145，上半 252…294，下半 294…336。
-    static let volRect = CGRect(x: 101, y: 252, width: 44, height: 84)
-    static let volSplitY: CGFloat = 294
+    /// 音量胶囊：与左侧三颗功能键保持实物比例和纵向节奏。
+    static let volRect = CGRect(x: 96, y: 195, width: 32, height: 74)
+    static let volSplitY: CGFloat = 232
 
     /// 方向段角度范围（度，0°=+x，顺时针为正因 y 向下）。
     static func direction(forAngle deg: Double) -> RemoteKey {
@@ -71,8 +71,8 @@ enum RemoteDiagramGeometry {
 
     /// 方向段圆点标记位置。
     static let sectorDot: [RemoteKey: CGPoint] = [
-        .up: CGPoint(x: 90, y: 116), .right: CGPoint(x: 142, y: 168),
-        .down: CGPoint(x: 90, y: 220), .left: CGPoint(x: 38, y: 168),
+        .up: CGPoint(x: 90, y: 94), .right: CGPoint(x: 126, y: 130),
+        .down: CGPoint(x: 90, y: 166), .left: CGPoint(x: 54, y: 130),
     ]
 
     /// 环形扇区 Path（逻辑坐标）。
@@ -92,19 +92,19 @@ enum RemoteDiagramGeometry {
 
     /// 自测：关键点命中。
     static func selfCheck() -> Bool {
-        key(at: CGPoint(x: 90, y: 168)) == .ok
-            && key(at: CGPoint(x: 90, y: 116)) == .up
-            && key(at: CGPoint(x: 142, y: 168)) == .right
-            && key(at: CGPoint(x: 90, y: 220)) == .down
-            && key(at: CGPoint(x: 38, y: 168)) == .left
-            && key(at: CGPoint(x: 57, y: 46)) == .power
-            && key(at: CGPoint(x: 123, y: 46)) == .voice
-            && key(at: CGPoint(x: 57, y: 271)) == .back
-            && key(at: CGPoint(x: 57, y: 317)) == .home
-            && key(at: CGPoint(x: 57, y: 363)) == .menu
-            && key(at: CGPoint(x: 123, y: 363)) == .tv
-            && key(at: CGPoint(x: 123, y: 273)) == .volUp
-            && key(at: CGPoint(x: 123, y: 315)) == .volDown
+        key(at: CGPoint(x: 90, y: 130)) == .ok
+            && key(at: CGPoint(x: 90, y: 94)) == .up
+            && key(at: CGPoint(x: 126, y: 130)) == .right
+            && key(at: CGPoint(x: 90, y: 166)) == .down
+            && key(at: CGPoint(x: 54, y: 130)) == .left
+            && key(at: CGPoint(x: 66, y: 43)) == .power
+            && key(at: CGPoint(x: 114, y: 43)) == .voice
+            && key(at: CGPoint(x: 68, y: 211)) == .back
+            && key(at: CGPoint(x: 68, y: 253)) == .home
+            && key(at: CGPoint(x: 68, y: 295)) == .menu
+            && key(at: CGPoint(x: 112, y: 295)) == .tv
+            && key(at: CGPoint(x: 112, y: 213)) == .volUp
+            && key(at: CGPoint(x: 112, y: 251)) == .volDown
             && key(at: CGPoint(x: 10, y: 10)) == nil
             && key(at: CGPoint(x: 90, y: 460)) == nil
     }
@@ -112,7 +112,7 @@ enum RemoteDiagramGeometry {
 
 // MARK: - 视图
 
-/// 遥控器示意图（纯 SwiftUI 矢量绘制，180×480 逻辑坐标等比缩放）。
+/// 小米蓝牙遥控器 2 Pro 比例示意图（纯 SwiftUI 矢量绘制，180x480 逻辑坐标等比缩放）。
 /// selected=点选高亮；flashing=「按下即亮」实时回显（复用高亮样式）。
 @MainActor
 struct RemoteDiagram: View {
@@ -125,10 +125,8 @@ struct RemoteDiagram: View {
     var interactive: Bool = true
 
     private typealias G = RemoteDiagramGeometry
-    private let bodyFill = Color(nsColor: NSColor(name: nil) { $0.name == .darkAqua
-        ? NSColor(white: 0.32, alpha: 1) : NSColor(red: 0.843, green: 0.851, blue: 0.859, alpha: 1) })
     private let bodyStroke = Color(nsColor: NSColor(name: nil) { $0.name == .darkAqua
-        ? NSColor(white: 0.25, alpha: 1) : NSColor(red: 0.757, green: 0.765, blue: 0.776, alpha: 1) })
+        ? NSColor(white: 0.19, alpha: 1) : NSColor(red: 0.55, green: 0.56, blue: 0.58, alpha: 1) })
     private let keyFace = Color(red: 0.11, green: 0.11, blue: 0.12)   // #1c1c1e，深浅模式均保留
 
     var body: some View {
@@ -164,11 +162,28 @@ struct RemoteDiagram: View {
             Canvas { ctx, _ in
                 ctx.scaleBy(x: scale, y: scale)
 
-                // 机身
-                let bodyRect = CGRect(x: 6, y: 6, width: 168, height: 448)
-                let bodyPath = Path(roundedRect: bodyRect, cornerRadius: 40)
-                ctx.fill(bodyPath, with: .color(bodyFill))
+                // 窄长铝色机身；按钮集中在上半区，下半区留白与实物一致。
+                let bodyRect = CGRect(x: 31, y: 6, width: 118, height: 448)
+                let bodyPath = Path(roundedRect: bodyRect, cornerRadius: 18)
+                var shadow = ctx
+                shadow.addFilter(.shadow(color: .black.opacity(0.24), radius: 7, x: 0, y: 3))
+                shadow.fill(bodyPath, with: .color(.black.opacity(0.2)))
+                ctx.fill(
+                    bodyPath,
+                    with: .linearGradient(
+                        Gradient(colors: [
+                            Color(white: 0.58), Color(white: 0.87),
+                            Color(white: 0.76), Color(white: 0.52),
+                        ]),
+                        startPoint: CGPoint(x: bodyRect.minX, y: bodyRect.midY),
+                        endPoint: CGPoint(x: bodyRect.maxX, y: bodyRect.midY)
+                    )
+                )
                 ctx.stroke(bodyPath, with: .color(bodyStroke), lineWidth: 1)
+                var edge = Path()
+                edge.move(to: CGPoint(x: bodyRect.minX + 9, y: bodyRect.minY + 16))
+                edge.addLine(to: CGPoint(x: bodyRect.minX + 9, y: bodyRect.maxY - 16))
+                ctx.stroke(edge, with: .color(.white.opacity(0.34)), lineWidth: 0.8)
 
                 // 方向环底盘
                 let ring = Path(ellipseIn: CGRect(x: G.ringCenter.x - G.ringOuter, y: G.ringCenter.y - G.ringOuter,
@@ -223,14 +238,14 @@ struct RemoteDiagram: View {
                 }
 
                 // 音量胶囊
-                let vol = Path(roundedRect: G.volRect, cornerRadius: 22)
+                let vol = Path(roundedRect: G.volRect, cornerRadius: 16)
                 ctx.fill(vol, with: .color(keyFace))
                 var split = Path()
                 split.move(to: CGPoint(x: G.volRect.minX + 4, y: G.volSplitY))
                 split.addLine(to: CGPoint(x: G.volRect.maxX - 4, y: G.volSplitY))
                 ctx.stroke(split, with: .color(.black.opacity(0.5)), lineWidth: 1)
-                for (key, half) in [(RemoteKey.volUp, CGRect(x: G.volRect.minX, y: G.volRect.minY, width: 44, height: 42)),
-                                    (.volDown, CGRect(x: G.volRect.minX, y: G.volSplitY, width: 44, height: 42))] {
+                for (key, half) in [(RemoteKey.volUp, CGRect(x: G.volRect.minX, y: G.volRect.minY, width: 32, height: 37)),
+                                    (.volDown, CGRect(x: G.volRect.minX, y: G.volSplitY, width: 32, height: 37))] {
                     if highlighted(key) {
                         let corners: Path = key == .volUp
                             ? partialCapsule(half, roundTop: true)
@@ -245,12 +260,8 @@ struct RemoteDiagram: View {
                 }
 
                 // 底部丝印
-                ctx.draw(Text("xiaomi").font(.system(size: 9)).foregroundStyle(Color(white: 0.6)),
-                         at: CGPoint(x: 90, y: 430))
-                let nfc = Path(roundedRect: CGRect(x: 136, y: 421, width: 13, height: 13), cornerRadius: 3)
-                ctx.stroke(nfc, with: .color(Color(white: 0.6)), lineWidth: 1)
-                ctx.draw(Text("N").font(.system(size: 8)).foregroundStyle(Color(white: 0.6)),
-                         at: CGPoint(x: 142.5, y: 427.5))
+                ctx.draw(Text("xiaomi").font(.system(size: 8)).foregroundStyle(Color(white: 0.38)),
+                         at: CGPoint(x: 90, y: 426))
 
                 // 连接状态
                 let dot = Path(ellipseIn: CGRect(x: 90 - 26 - 3, y: 463, width: 6, height: 6))
@@ -266,7 +277,7 @@ struct RemoteDiagram: View {
 
     private func partialCapsule(_ rect: CGRect, roundTop: Bool) -> Path {
         var p = Path()
-        let r: CGFloat = 22
+        let r: CGFloat = 16
         if roundTop {
             p.move(to: CGPoint(x: rect.minX, y: rect.maxY))
             p.addLine(to: CGPoint(x: rect.minX, y: rect.minY + r))
@@ -290,14 +301,14 @@ struct RemoteDiagram: View {
     @ViewBuilder
     private func iconOverlay(scale: CGFloat) -> some View {
         let icons: [(RemoteKey, String, CGPoint, CGFloat)] = [
-            (.power, "power", CGPoint(x: 57, y: 46), 14),
-            (.voice, "mic", CGPoint(x: 123, y: 46), 14),
-            (.back, "arrow.left", CGPoint(x: 57, y: 271), 15),
-            (.home, "house", CGPoint(x: 57, y: 317), 15),
-            (.menu, "line.3.horizontal", CGPoint(x: 57, y: 363), 15),
-            (.tv, "tv", CGPoint(x: 123, y: 363), 14),
-            (.volUp, "plus", CGPoint(x: 123, y: 273), 13),
-            (.volDown, "minus", CGPoint(x: 123, y: 315), 13),
+            (.power, "power", CGPoint(x: 66, y: 43), 11),
+            (.voice, "mic", CGPoint(x: 114, y: 43), 11),
+            (.back, "chevron.left", CGPoint(x: 68, y: 211), 13),
+            (.home, "house", CGPoint(x: 68, y: 253), 13),
+            (.menu, "line.3.horizontal", CGPoint(x: 68, y: 295), 13),
+            (.tv, "tv", CGPoint(x: 112, y: 295), 12),
+            (.volUp, "plus", CGPoint(x: 112, y: 213), 12),
+            (.volDown, "minus", CGPoint(x: 112, y: 251), 12),
         ]
         ForEach(icons, id: \.0) { item in
             Image(systemName: item.1)
