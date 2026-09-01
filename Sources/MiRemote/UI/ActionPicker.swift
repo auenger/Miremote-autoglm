@@ -84,7 +84,7 @@ struct ShortcutRecorderSheet: View {
                     .font(.title3.weight(.medium))
                     .foregroundStyle(Color.accentColor)
                     .padding(.vertical, 10)
-                Text("直接按下真实组合键，左右修饰键自动区分；Esc 也会被录入，取消请点右上角 ✕")
+                Text("直接按下真实组合键，左右修饰键自动区分；Esc 也会被录入，取消请点右上角关闭按钮")
                     .font(.caption).foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             } else {

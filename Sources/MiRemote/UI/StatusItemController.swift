@@ -315,6 +315,107 @@ struct BatteryRingView: View {
 
 // MARK: - 浮动角标（NSPanel，非侵入，右下角小徽章）
 
+private struct FloatingBadgeItem: Identifiable {
+    let id = UUID()
+    let text: String
+    let lucideIcon: String?
+    let fallbackSymbol: String?
+    let showsWaveform: Bool
+
+    init(_ text: String, lucideIcon: String? = nil, fallbackSymbol: String? = nil,
+         showsWaveform: Bool = false) {
+        self.text = text
+        self.lucideIcon = lucideIcon
+        self.fallbackSymbol = fallbackSymbol
+        self.showsWaveform = showsWaveform
+    }
+}
+
+private struct LucideIconView: View {
+    let name: String
+    let fallbackSymbol: String
+
+    var body: some View {
+        Group {
+            if let image = Self.load(name) {
+                Image(nsImage: image)
+                    .resizable()
+                    .scaledToFit()
+            } else {
+                Image(systemName: fallbackSymbol)
+                    .resizable()
+                    .scaledToFit()
+            }
+        }
+        .frame(width: 14, height: 14)
+        .accessibilityHidden(true)
+    }
+
+    private static func load(_ name: String) -> NSImage? {
+        guard let url = Bundle.main.url(forResource: name, withExtension: "svg", subdirectory: "Lucide"),
+              let image = NSImage(contentsOf: url) else { return nil }
+        image.isTemplate = true
+        return image
+    }
+}
+
+private struct AudioWaveformIndicator: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private let phases = [0.0, 1.35, 2.7, 4.05, 5.4]
+
+    var body: some View {
+        Group {
+            if reduceMotion {
+                LucideIconView(name: "audio-waveform", fallbackSymbol: "waveform")
+                    .frame(width: 22, height: 16)
+            } else {
+                TimelineView(.animation(minimumInterval: 1.0 / 20.0)) { timeline in
+                    let time = timeline.date.timeIntervalSinceReferenceDate
+                    HStack(spacing: 2) {
+                        ForEach(phases.indices, id: \.self) { index in
+                            let amplitude = 0.28 + 0.72 * abs(sin(time * 5.2 + phases[index]))
+                            Capsule()
+                                .fill(.white)
+                                .frame(width: 2.5, height: 14)
+                                .scaleEffect(x: 1, y: amplitude, anchor: .center)
+                        }
+                    }
+                    .frame(width: 22, height: 16)
+                }
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("录音中")
+    }
+}
+
+private struct FloatingBadgeView: View {
+    let items: [FloatingBadgeItem]
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                if index > 0 {
+                    Text("·").foregroundStyle(.white.opacity(0.65))
+                }
+                HStack(spacing: 5) {
+                    if item.showsWaveform {
+                        AudioWaveformIndicator()
+                    } else if let icon = item.lucideIcon, let fallback = item.fallbackSymbol {
+                        LucideIconView(name: icon, fallbackSymbol: fallback)
+                    }
+                    if !item.text.isEmpty { Text(item.text) }
+                }
+            }
+        }
+        .font(.callout.weight(.semibold))
+        .foregroundStyle(.white)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .background(Capsule().fill(Color.black.opacity(0.72)))
+    }
+}
+
 @MainActor
 final class FloatingBadgeController {
     private var panel: NSPanel?
@@ -351,7 +452,7 @@ final class FloatingBadgeController {
 
     private func flash(text: String, duration: TimeInterval = 1.2) {
         flashUntil = Date().addingTimeInterval(duration)
-        show(text: text)
+        show(items: [FloatingBadgeItem(text)])
         DispatchQueue.main.asyncAfter(deadline: .now() + duration) { [weak self] in
             guard let self, let until = self.flashUntil, Date() >= until else { return }
             self.flashUntil = nil
@@ -364,28 +465,29 @@ final class FloatingBadgeController {
     private func refresh() {
         // 闪现期间不被常规状态刷新覆盖
         if let until = flashUntil, Date() < until { return }
-        var texts: [String] = []
+        var items: [FloatingBadgeItem] = []
         if model.activeLayer != 0 {
-            texts.append(layerBadgeText(model.activeLayer, frontAppName: model.frontAppNameForBadge))
+            items.append(FloatingBadgeItem(
+                layerBadgeText(model.activeLayer, frontAppName: model.frontAppNameForBadge)
+            ))
         }
-        if model.mouseModeActive { texts.append("🖱 鼠标模式") }
-        if model.voiceActive { texts.append("🎙 录音中") }
-        if !texts.isEmpty {
-            show(text: texts.joined(separator: " · "))
+        if model.mouseModeActive {
+            items.append(FloatingBadgeItem(
+                "鼠标模式", lucideIcon: "mouse-pointer-2", fallbackSymbol: "cursorarrow"
+            ))
+        }
+        if model.voiceActive {
+            items.append(FloatingBadgeItem("", showsWaveform: true))
+        }
+        if !items.isEmpty {
+            show(items: items)
         } else {
             hide()
         }
     }
 
-    private func show(text: String) {
-        let content = NSHostingView(rootView:
-            Text(text)
-                .font(.callout.weight(.semibold))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(Capsule().fill(Color.black.opacity(0.72)))
-        )
+    private func show(items: [FloatingBadgeItem]) {
+        let content = NSHostingView(rootView: FloatingBadgeView(items: items))
         content.frame.size = content.fittingSize
 
         if panel == nil {

@@ -66,7 +66,7 @@ enum KeyDisplay {
     /// (中文名, usage 说明, 徽标短名)
     static let info: [RemoteKey: (name: String, usage: String, badge: String)] = [
         .power:   ("电源键", "HID usage 0x66", "⏻"),
-        .voice:   ("语音键", "键盘页 F5 (0x3E)", "🎙"),
+        .voice:   ("语音键", "键盘页 F5 (0x3E)", "语音"),
         .up:      ("方向键 · 上", "HID usage 0x52", "↑"),
         .down:    ("方向键 · 下", "HID usage 0x51", "↓"),
         .left:    ("方向键 · 左", "HID usage 0x50", "←"),
